@@ -2,112 +2,98 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RESULTADO PT RIO ÁGUIA OFICIAL</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>RESULTADO LOTTO TRIVO ÁGUIA OFICIAL</title>
   <link rel="icon" type="image/webp" href="aguia.webp">
   <link rel="stylesheet" href="style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
   <header>
-    <div class="header-inner">
+    <div class="container header-inner">
       <div class="brand">
         <img src="aguia.webp" alt="Águia Oficial" class="logo">
         <div>
-          <h1>RESULTADO PT RIO</h1>
-          <span class="subtitle">ÁGUIA OFICIAL</span>
+          <h1>LOTTO TRIVO</h1>
+          <span class="tag">ÁGUIA OFICIAL</span>
         </div>
       </div>
-      <button id="jogar-btn" class="btn-primary">JOGAR</button>
+      <button id="btn-jogar" class="btn-jogar">JOGAR</button>
     </div>
   </header>
 
-  <main>
+  <main class="container">
     <!-- Resultados ao vivo -->
     <section class="section">
-      <div class="section-header">
+      <div class="section-title">
         <h2>Resultados ao Vivo</h2>
-        <p class="section-desc">PT-RIO atualizado automaticamente</p>
+        <span class="live-dot">AO VIVO</span>
       </div>
-      <div class="card">
+      <div class="card live-card">
         <iframe 
-          src="https://www.eojogodobicho.com/widget/rio?format=table" 
-          width="100%" 
-          height="480" 
-          style="border:0; border-radius:12px; background:#fff;"
-          title="Resultado PT-RIO ao vivo"
+          src="https://www.lottotrivo.net/" 
+          title="Resultados Lotto Trivo ao vivo"
           loading="lazy">
         </iframe>
-        <p class="fonte">Fonte: <a href="https://www.eojogodobicho.com/deu-no-poste.html" target="_blank" rel="noopener">eojogodobicho.com</a></p>
       </div>
     </section>
 
-    <!-- Histórico com filtro -->
+    <!-- Filtro de data -->
     <section class="section">
-      <div class="section-header">
-        <h2>Resultados Anteriores</h2>
-        <p class="section-desc">Consulte qualquer dia da semana</p>
+      <div class="section-title">
+        <h2>Resultados por Data</h2>
       </div>
       <div class="card">
-        <div class="filter-bar">
-          <label for="data-historico">Escolha a data:</label>
-          <input type="date" id="data-historico" max="">
-          <button id="ver-historico" class="btn-secondary">Ver Resultado</button>
+        <div class="filter-row">
+          <input type="date" id="date-picker" />
+          <button id="btn-load-date" class="btn-outline">Carregar</button>
         </div>
-        <div id="historico-container" class="historico-frame hidden">
-          <iframe id="iframe-historico" width="100%" height="600" style="border:0; border-radius:12px; background:#fff;" title="Resultado histórico PT-RIO"></iframe>
-          <p class="fonte">Histórico via <a href="https://www.resultadofacil.com.br" target="_blank" rel="noopener">Resultado Fácil</a></p>
-        </div>
-        <div id="historico-placeholder" class="placeholder">
-          Selecione uma data acima para ver o resultado completo da PT-RIO daquele dia.
+        <div id="date-results" class="date-results">
+          <p class="muted">Selecione uma data para visualizar os resultados da Lotto Trivo daquele dia.</p>
         </div>
       </div>
     </section>
 
     <!-- Palpites -->
     <section class="section">
-      <div class="section-header">
-        <h2>Palpites por Horário</h2>
-        <p class="section-desc">Gerados após o resultado anterior • Ficam fixos</p>
+      <div class="section-title">
+        <h2>Palpites</h2>
+        <p class="muted">Gerados automaticamente e travados até o próximo horário</p>
       </div>
-      <div class="card palpite-card">
-        <div id="palpite-atual" class="palpite-destaque">
-          <div class="palpite-meta">
+      <div class="card">
+        <div id="palpite-box" class="palpite-destaque">
+          <div class="palpite-header">
             <span class="label">Próximo</span>
-            <span id="proximo-horario" class="horario-grande">--:--</span>
+            <strong id="next-slot">--:--</strong>
           </div>
-          <div id="palpite-numero" class="numero-grande">----</div>
-          <div id="palpite-bicho" class="bicho-grande">—</div>
-          <p class="aviso-pequeno">Palpite travado até o próximo horário</p>
+          <div id="palpite-num" class="big-number">----</div>
+          <div id="palpite-info" class="palpite-info">—</div>
         </div>
-
-        <div id="bingo-section" class="bingo-banner hidden">
-          <div class="bingo-icon">🎯</div>
-          <div>
-            <strong>BINGO!</strong>
-            <p id="bingo-texto"></p>
-          </div>
+        <div id="bingo-box" class="bingo hidden">
+          <span>BINGO</span>
+          <p id="bingo-msg"></p>
         </div>
-
-        <div id="historico-palpites" class="historico-palpites"></div>
+        <div id="palpite-history" class="history"></div>
       </div>
     </section>
   </main>
 
-  <!-- Modal JOGAR -->
+  <!-- Modal Jogar -->
   <div id="modal" class="modal hidden">
-    <div class="modal-backdrop"></div>
-    <div class="modal-box">
-      <button id="fechar-modal" class="btn-fechar" aria-label="Fechar">×</button>
+    <div class="modal-overlay"></div>
+    <div class="modal-content">
+      <button id="close-modal" class="close-btn" aria-label="Fechar">×</button>
       <iframe src="https://app.aguiaoficial.vip/pr/XvrHVdt2" title="Jogar"></iframe>
     </div>
   </div>
 
   <footer>
-    <p>RESULTADO PT RIO ÁGUIA OFICIAL</p>
-    <p class="footer-small">Resultados meramente informativos. O jogo do bicho é atividade ilegal no Brasil.</p>
+    <div class="container">
+      <p>RESULTADO LOTTO TRIVO ÁGUIA OFICIAL</p>
+      <p class="small">Resultados informativos. Apostas ilegais no Brasil.</p>
+    </div>
   </footer>
 
   <script src="script.js"></script>
