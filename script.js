@@ -1,4 +1,3 @@
-// PT-RIO approximate draw times (HH:MM)
 const HORARIOS = [
   { time: "09:20", nome: "PPT" },
   { time: "11:20", nome: "PTM" },
@@ -9,149 +8,159 @@ const HORARIOS = [
 ];
 
 const BICHOS = [
-  "Avestruz", "Águia", "Burro", "Borboleta", "Cachorro",
-  "Cabra", "Carneiro", "Camelo", "Cobra", "Coelho",
-  "Cavalo", "Elefante", "Galo", "Gato", "Jacaré",
-  "Leão", "Macaco", "Porco", "Pavão", "Peru",
-  "Touro", "Tigre", "Urso", "Veado", "Vaca"
+  "Avestruz","Águia","Burro","Borboleta","Cachorro",
+  "Cabra","Carneiro","Camelo","Cobra","Coelho",
+  "Cavalo","Elefante","Galo","Gato","Jacaré",
+  "Leão","Macaco","Porco","Pavão","Peru",
+  "Touro","Tigre","Urso","Veado","Vaca"
 ];
 
 function getTodayKey() {
-  const d = new Date();
-  return d.toISOString().slice(0, 10);
+  return new Date().toISOString().slice(0, 10);
 }
 
 function seededRandom(seed) {
-  let x = Math.sin(seed) * 10000;
+  const x = Math.sin(seed) * 10000;
   return x - Math.floor(x);
 }
 
 function generatePalpite(dateKey, slotIndex) {
   const seed = parseInt(dateKey.replace(/-/g, "")) + slotIndex * 7919;
-  const r1 = seededRandom(seed);
-  const r2 = seededRandom(seed + 1);
-  const milhar = String(Math.floor(r1 * 10000)).padStart(4, "0");
-  const grupo = Math.floor(r2 * 25) + 1;
-  const bicho = BICHOS[grupo - 1];
-  return { milhar, grupo, bicho, slotIndex, dateKey };
+  const milhar = String(Math.floor(seededRandom(seed) * 10000)).padStart(4, "0");
+  const grupo = Math.floor(seededRandom(seed + 13) * 25) + 1;
+  return { milhar, grupo, bicho: BICHOS[grupo - 1], slotIndex, dateKey };
 }
 
-function getCurrentAndNextSlot() {
+function getNextAndPrevious() {
   const now = new Date();
-  const currentMinutes = now.getHours() * 60 + now.getMinutes();
-  let nextIndex = 0;
-  let previousIndex = -1;
+  const mins = now.getHours() * 60 + now.getMinutes();
+  let next = 0;
+  let prev = -1;
 
   for (let i = 0; i < HORARIOS.length; i++) {
     const [h, m] = HORARIOS[i].time.split(":").map(Number);
-    const slotMinutes = h * 60 + m;
-    if (currentMinutes < slotMinutes) {
-      nextIndex = i;
-      previousIndex = i - 1;
+    if (mins < h * 60 + m) {
+      next = i;
+      prev = i - 1;
       break;
     }
     if (i === HORARIOS.length - 1) {
-      nextIndex = 0; // next day
-      previousIndex = HORARIOS.length - 1;
+      next = 0;
+      prev = HORARIOS.length - 1;
     }
   }
-  return { nextIndex, previousIndex, currentMinutes };
+  return { next, prev };
 }
 
-function loadStorage() {
-  try {
-    return JSON.parse(localStorage.getItem("ptrio_palpites") || "{}");
-  } catch {
-    return {};
-  }
+function loadStore() {
+  try { return JSON.parse(localStorage.getItem("aguia_ptrio") || "{}"); }
+  catch { return {}; }
 }
 
-function saveStorage(data) {
-  localStorage.setItem("ptrio_palpites", JSON.stringify(data));
+function saveStore(data) {
+  localStorage.setItem("aguia_ptrio", JSON.stringify(data));
 }
 
-function updatePalpites() {
+function renderPalpites() {
   const dateKey = getTodayKey();
-  const storage = loadStorage();
-  if (!storage[dateKey]) storage[dateKey] = {};
+  const store = loadStore();
+  if (!store[dateKey]) store[dateKey] = {};
 
-  const { nextIndex, previousIndex } = getCurrentAndNextSlot();
-  const nextSlot = HORARIOS[nextIndex];
+  const { next, prev } = getNextAndPrevious();
 
-  // Generate and lock next palpite if not yet generated
-  if (!storage[dateKey][nextIndex]) {
-    storage[dateKey][nextIndex] = generatePalpite(dateKey, nextIndex);
-    saveStorage(storage);
+  if (!store[dateKey][next]) {
+    store[dateKey][next] = generatePalpite(dateKey, next);
+    saveStore(store);
   }
 
-  const palpite = storage[dateKey][nextIndex];
-  document.getElementById("proximo-horario").textContent = nextSlot.time + " • " + nextSlot.nome;
-  document.getElementById("palpite-texto").textContent = palpite.milhar;
-  document.getElementById("palpite-bicho").textContent = `Grupo ${String(palpite.grupo).padStart(2, "0")} • ${palpite.bicho}`;
+  const p = store[dateKey][next];
+  const slot = HORARIOS[next];
 
-  // Previous for BINGO
-  const bingoSection = document.getElementById("bingo-section");
-  const historicoDiv = document.getElementById("historico");
-  historicoDiv.innerHTML = "";
+  document.getElementById("proximo-horario").textContent = `${slot.time} • ${slot.nome}`;
+  document.getElementById("palpite-numero").textContent = p.milhar;
+  document.getElementById("palpite-bicho").textContent = `Grupo ${String(p.grupo).padStart(2,"0")} • ${p.bicho}`;
 
-  if (previousIndex >= 0 && storage[dateKey][previousIndex]) {
-    const prev = storage[dateKey][previousIndex];
-    const prevSlot = HORARIOS[previousIndex];
+  // Bingo
+  const bingo = document.getElementById("bingo-section");
+  const hist = document.getElementById("historico-palpites");
+  hist.innerHTML = "";
 
-    // Check if marked as hit
-    if (prev.hit) {
-      bingoSection.classList.remove("hidden");
+  if (prev >= 0 && store[dateKey][prev]) {
+    const prevP = store[dateKey][prev];
+    const prevSlot = HORARIOS[prev];
+
+    if (prevP.hit) {
+      bingo.classList.remove("hidden");
       document.getElementById("bingo-texto").textContent =
-        `Acertou no ${prevSlot.time} (${prevSlot.nome})! Palpite: ${prev.milhar} • ${prev.bicho}`;
+        `Acertou no ${prevSlot.time} (${prevSlot.nome}) — ${prevP.milhar} • ${prevP.bicho}`;
     } else {
-      bingoSection.classList.add("hidden");
+      bingo.classList.add("hidden");
     }
 
     const item = document.createElement("div");
-    item.className = "historico-item";
+    item.className = `historico-item ${prevP.hit ? "hit" : ""}`;
     item.innerHTML = `
-      <span>${prevSlot.time} • ${prev.milhar} • ${prev.bicho}</span>
-      <button onclick="marcarBingo('${dateKey}', ${previousIndex})" style="background:#00c853;color:#000;border:none;padding:4px 10px;border-radius:6px;font-weight:600;cursor:pointer;">
-        ${prev.hit ? "BINGO!" : "Marcar BINGO"}
+      <div>
+        <strong>${prevSlot.time}</strong> • ${prevP.milhar} • ${prevP.bicho}
+      </div>
+      <button class="btn-marcar ${prevP.hit ? "hit" : ""}" onclick="marcarHit('${dateKey}', ${prev})">
+        ${prevP.hit ? "BINGO ✓" : "Marcar BINGO"}
       </button>
     `;
-    historicoDiv.appendChild(item);
+    hist.appendChild(item);
   } else {
-    bingoSection.classList.add("hidden");
-  }
-
-  // Show other past of the day
-  Object.keys(storage[dateKey] || {}).forEach(idx => {
-    const i = parseInt(idx);
-    if (i !== nextIndex && i !== previousIndex && storage[dateKey][i]) {
-      const p = storage[dateKey][i];
-      const slot = HORARIOS[i];
-      const item = document.createElement("div");
-      item.className = "historico-item";
-      item.innerHTML = `<span>${slot.time} • ${p.milhar} • ${p.bicho}</span>`;
-      historicoDiv.appendChild(item);
-    }
-  });
-}
-
-function marcarBingo(dateKey, slotIndex) {
-  const storage = loadStorage();
-  if (storage[dateKey] && storage[dateKey][slotIndex]) {
-    storage[dateKey][slotIndex].hit = true;
-    saveStorage(storage);
-    updatePalpites();
+    bingo.classList.add("hidden");
   }
 }
 
-// JOGAR modal
+window.marcarHit = function(dateKey, slot) {
+  const store = loadStore();
+  if (store[dateKey]?.[slot]) {
+    store[dateKey][slot].hit = !store[dateKey][slot].hit;
+    saveStore(store);
+    renderPalpites();
+  }
+};
+
+// Modal
+const modal = document.getElementById("modal");
+const fechar = document.getElementById("fechar-modal");
+const backdrop = document.querySelector(".modal-backdrop");
+
 document.getElementById("jogar-btn").addEventListener("click", () => {
-  document.getElementById("iframe-modal").classList.remove("hidden");
+  modal.classList.remove("hidden");
+  document.body.style.overflow = "hidden";
 });
 
-document.getElementById("fechar-modal").addEventListener("click", () => {
-  document.getElementById("iframe-modal").classList.add("hidden");
+function closeModal() {
+  modal.classList.add("hidden");
+  document.body.style.overflow = "";
+}
+
+fechar.addEventListener("click", closeModal);
+backdrop.addEventListener("click", closeModal);
+
+// Histórico
+const dataInput = document.getElementById("data-historico");
+const btnVer = document.getElementById("ver-historico");
+const frameContainer = document.getElementById("historico-container");
+const placeholder = document.getElementById("historico-placeholder");
+const iframeHist = document.getElementById("iframe-historico");
+
+// Set max date to today
+const today = new Date().toISOString().split("T")[0];
+dataInput.max = today;
+dataInput.value = today;
+
+btnVer.addEventListener("click", () => {
+  const data = dataInput.value;
+  if (!data) return;
+  const url = `https://www.resultadofacil.com.br/resultados-pt-rio-do-dia-${data}`;
+  iframeHist.src = url;
+  frameContainer.classList.remove("hidden");
+  placeholder.classList.add("hidden");
 });
 
 // Init
-updatePalpites();
-setInterval(updatePalpites, 60000); // refresh every minute
+renderPalpites();
+setInterval(renderPalpites, 30000);
