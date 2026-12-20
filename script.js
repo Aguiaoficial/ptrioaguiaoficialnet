@@ -1,166 +1,112 @@
-const HORARIOS = [
-  { time: "09:20", nome: "PPT" },
-  { time: "11:20", nome: "PTM" },
-  { time: "14:20", nome: "PT" },
-  { time: "16:20", nome: "PTV" },
-  { time: "18:20", nome: "PTN" },
-  { time: "21:30", nome: "Coruja" }
-];
+const SLOTS = ["09:20","11:20","14:20","16:20","18:20","21:30"];
 
-const BICHOS = [
-  "Avestruz","Águia","Burro","Borboleta","Cachorro",
-  "Cabra","Carneiro","Camelo","Cobra","Coelho",
-  "Cavalo","Elefante","Galo","Gato","Jacaré",
-  "Leão","Macaco","Porco","Pavão","Peru",
-  "Touro","Tigre","Urso","Veado","Vaca"
-];
-
-function getTodayKey() {
+function todayKey() {
   return new Date().toISOString().slice(0, 10);
 }
 
-function seededRandom(seed) {
+function seedRand(seed) {
   const x = Math.sin(seed) * 10000;
   return x - Math.floor(x);
 }
 
-function generatePalpite(dateKey, slotIndex) {
-  const seed = parseInt(dateKey.replace(/-/g, "")) + slotIndex * 7919;
-  const milhar = String(Math.floor(seededRandom(seed) * 10000)).padStart(4, "0");
-  const grupo = Math.floor(seededRandom(seed + 13) * 25) + 1;
-  return { milhar, grupo, bicho: BICHOS[grupo - 1], slotIndex, dateKey };
+function makePalpite(date, idx) {
+  const s = parseInt(date.replace(/-/g, "")) + idx * 3571;
+  const num = String(Math.floor(seedRand(s) * 10000)).padStart(4, "0");
+  const grupo = Math.floor(seedRand(s + 7) * 25) + 1;
+  const bichos = ["Avestruz","Águia","Burro","Borboleta","Cachorro","Cabra","Carneiro","Camelo","Cobra","Coelho","Cavalo","Elefante","Galo","Gato","Jacaré","Leão","Macaco","Porco","Pavão","Peru","Touro","Tigre","Urso","Veado","Vaca"];
+  return { num, grupo, bicho: bichos[grupo-1] };
 }
 
-function getNextAndPrevious() {
+function getNextPrev() {
   const now = new Date();
-  const mins = now.getHours() * 60 + now.getMinutes();
-  let next = 0;
-  let prev = -1;
-
-  for (let i = 0; i < HORARIOS.length; i++) {
-    const [h, m] = HORARIOS[i].time.split(":").map(Number);
-    if (mins < h * 60 + m) {
-      next = i;
-      prev = i - 1;
-      break;
-    }
-    if (i === HORARIOS.length - 1) {
-      next = 0;
-      prev = HORARIOS.length - 1;
-    }
+  const m = now.getHours()*60 + now.getMinutes();
+  let next = 0, prev = -1;
+  for (let i = 0; i < SLOTS.length; i++) {
+    const [h, min] = SLOTS[i].split(":").map(Number);
+    if (m < h*60 + min) { next = i; prev = i-1; break; }
+    if (i === SLOTS.length-1) { next = 0; prev = SLOTS.length-1; }
   }
   return { next, prev };
 }
 
-function loadStore() {
-  try { return JSON.parse(localStorage.getItem("aguia_ptrio") || "{}"); }
+function load() {
+  try { return JSON.parse(localStorage.getItem("lt_palpites") || "{}"); }
   catch { return {}; }
 }
+function save(d) { localStorage.setItem("lt_palpites", JSON.stringify(d)); }
 
-function saveStore(data) {
-  localStorage.setItem("aguia_ptrio", JSON.stringify(data));
-}
+function render() {
+  const key = todayKey();
+  const store = load();
+  if (!store[key]) store[key] = {};
+  const { next, prev } = getNextPrev();
 
-function renderPalpites() {
-  const dateKey = getTodayKey();
-  const store = loadStore();
-  if (!store[dateKey]) store[dateKey] = {};
-
-  const { next, prev } = getNextAndPrevious();
-
-  if (!store[dateKey][next]) {
-    store[dateKey][next] = generatePalpite(dateKey, next);
-    saveStore(store);
+  if (!store[key][next]) {
+    store[key][next] = makePalpite(key, next);
+    save(store);
   }
+  const p = store[key][next];
+  document.getElementById("next-slot").textContent = SLOTS[next];
+  document.getElementById("palpite-num").textContent = p.num;
+  document.getElementById("palpite-info").textContent = `Grupo ${String(p.grupo).padStart(2,"0")} • ${p.bicho}`;
 
-  const p = store[dateKey][next];
-  const slot = HORARIOS[next];
-
-  document.getElementById("proximo-horario").textContent = `${slot.time} • ${slot.nome}`;
-  document.getElementById("palpite-numero").textContent = p.milhar;
-  document.getElementById("palpite-bicho").textContent = `Grupo ${String(p.grupo).padStart(2,"0")} • ${p.bicho}`;
-
-  // Bingo
-  const bingo = document.getElementById("bingo-section");
-  const hist = document.getElementById("historico-palpites");
+  const bingo = document.getElementById("bingo-box");
+  const hist = document.getElementById("palpite-history");
   hist.innerHTML = "";
 
-  if (prev >= 0 && store[dateKey][prev]) {
-    const prevP = store[dateKey][prev];
-    const prevSlot = HORARIOS[prev];
-
-    if (prevP.hit) {
+  if (prev >= 0 && store[key][prev]) {
+    const pp = store[key][prev];
+    if (pp.hit) {
       bingo.classList.remove("hidden");
-      document.getElementById("bingo-texto").textContent =
-        `Acertou no ${prevSlot.time} (${prevSlot.nome}) — ${prevP.milhar} • ${prevP.bicho}`;
-    } else {
-      bingo.classList.add("hidden");
-    }
+      document.getElementById("bingo-msg").textContent = `${SLOTS[prev]} — ${pp.num} • ${pp.bicho}`;
+    } else bingo.classList.add("hidden");
 
-    const item = document.createElement("div");
-    item.className = `historico-item ${prevP.hit ? "hit" : ""}`;
-    item.innerHTML = `
-      <div>
-        <strong>${prevSlot.time}</strong> • ${prevP.milhar} • ${prevP.bicho}
-      </div>
-      <button class="btn-marcar ${prevP.hit ? "hit" : ""}" onclick="marcarHit('${dateKey}', ${prev})">
-        ${prevP.hit ? "BINGO ✓" : "Marcar BINGO"}
-      </button>
-    `;
-    hist.appendChild(item);
-  } else {
-    bingo.classList.add("hidden");
-  }
+    const div = document.createElement("div");
+    div.className = "history-item";
+    div.innerHTML = `
+      <span>${SLOTS[prev]} • ${pp.num} • ${pp.bicho}</span>
+      <button class="btn-mark ${pp.hit?'active':''}" onclick="toggleHit('${key}',${prev})">
+        ${pp.hit ? "BINGO" : "Marcar"}
+      </button>`;
+    hist.appendChild(div);
+  } else bingo.classList.add("hidden");
 }
 
-window.marcarHit = function(dateKey, slot) {
-  const store = loadStore();
-  if (store[dateKey]?.[slot]) {
-    store[dateKey][slot].hit = !store[dateKey][slot].hit;
-    saveStore(store);
-    renderPalpites();
+window.toggleHit = (k, i) => {
+  const s = load();
+  if (s[k]?.[i]) {
+    s[k][i].hit = !s[k][i].hit;
+    save(s);
+    render();
   }
 };
 
 // Modal
 const modal = document.getElementById("modal");
-const fechar = document.getElementById("fechar-modal");
-const backdrop = document.querySelector(".modal-backdrop");
-
-document.getElementById("jogar-btn").addEventListener("click", () => {
+document.getElementById("btn-jogar").onclick = () => {
   modal.classList.remove("hidden");
   document.body.style.overflow = "hidden";
-});
-
-function closeModal() {
+};
+function closeM() {
   modal.classList.add("hidden");
   document.body.style.overflow = "";
 }
+document.getElementById("close-modal").onclick = closeM;
+document.querySelector(".modal-overlay").onclick = closeM;
 
-fechar.addEventListener("click", closeModal);
-backdrop.addEventListener("click", closeModal);
+// Date filter (simple placeholder - opens lottotrivo with note)
+document.getElementById("btn-load-date").onclick = () => {
+  const d = document.getElementById("date-picker").value;
+  if (!d) return;
+  document.getElementById("date-results").innerHTML = `
+    <p class="muted">Resultados de <strong>${d}</strong></p>
+    <p style="margin-top:0.5rem">Para ver o histórico completo, acesse <a href="https://www.lottotrivo.net/" target="_blank" style="color:#22c55e">lottotrivo.net</a> e selecione a data desejada.</p>
+  `;
+};
 
-// Histórico
-const dataInput = document.getElementById("data-historico");
-const btnVer = document.getElementById("ver-historico");
-const frameContainer = document.getElementById("historico-container");
-const placeholder = document.getElementById("historico-placeholder");
-const iframeHist = document.getElementById("iframe-historico");
-
-// Set max date to today
 const today = new Date().toISOString().split("T")[0];
-dataInput.max = today;
-dataInput.value = today;
+document.getElementById("date-picker").max = today;
+document.getElementById("date-picker").value = today;
 
-btnVer.addEventListener("click", () => {
-  const data = dataInput.value;
-  if (!data) return;
-  const url = `https://www.resultadofacil.com.br/resultados-pt-rio-do-dia-${data}`;
-  iframeHist.src = url;
-  frameContainer.classList.remove("hidden");
-  placeholder.classList.add("hidden");
-});
-
-// Init
-renderPalpites();
-setInterval(renderPalpites, 30000);
+render();
+setInterval(render, 20000);
