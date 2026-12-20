@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RESULTADO PT RIO ÁGUIA OFICIAL</title>
+  <link rel="icon" type="image/webp" href="aguia.webp">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="logo-area">
+      <img src="aguia.webp" alt="Águia Oficial" class="favicon-logo">
+      <h1>RESULTADO PT RIO<br>ÁGUIA OFICIAL</h1>
+    </div>
+    <button id="jogar-btn" class="jogar-btn">JOGAR</button>
+  </header>
+
+  <main>
+    <section id="resultados" class="card">
+      <h2>Resultados PT-RIO</h2>
+      <div id="widget-container">
+        <iframe src="https://www.eojogodobicho.com/widget/rio?format=table" width="100%" height="420" style="border:0; border-radius:12px;" title="Resultado do jogo do bicho do Rio de Janeiro" loading="lazy"></iframe>
+        <p class="fonte">Resultados do Rio de Janeiro por <a href="https://www.eojogodobicho.com/deu-no-poste.html" target="_blank">eojogodobicho.com</a></p>
+      </div>
+    </section>
+
+    <section id="palpites" class="card">
+      <h2>Palpites por Horário</h2>
+      <div id="palpite-atual" class="palpite-box">
+        <p class="horario-label">Próximo horário</p>
+        <p id="proximo-horario" class="horario">--:--</p>
+        <p id="palpite-texto" class="palpite-numero">Gerando...</p>
+        <p id="palpite-bicho" class="palpite-bicho"></p>
+        <p class="aviso">Palpite gerado após o resultado anterior e fica fixo até o próximo horário.</p>
+      </div>
+      <div id="bingo-section" class="bingo-box hidden">
+        <h3>BINGO!</h3>
+        <p id="bingo-texto"></p>
+      </div>
+      <div id="historico" class="historico"></div>
+    </section>
+  </main>
+
+  <div id="iframe-modal" class="modal hidden">
+    <div class="modal-content">
+      <button id="fechar-modal" class="fechar">✕</button>
+      <iframe src="https://app.aguiaoficial.vip/pr/XvrHVdt2" width="100%" height="100%" style="border:0;" title="Jogar"></iframe>
+    </div>
+  </div>
+
+  <footer>
+    <p>RESULTADO PT RIO ÁGUIA OFICIAL • Domínio: ptrio.aguiaoficial.net</p>
+    <p class="small">Resultados informativos. Jogo do bicho é atividade ilegal no Brasil.</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
